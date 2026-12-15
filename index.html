@@ -1978,6 +1978,19 @@
     if (t && t !== state.theme) setTheme(t, true);
   }
   if (wbKanal) wbKanal.onmessage = function (e) { wbEmpfangen(e.data); };
+  // Seit 15.12.2026 (Maik): das Produktiv-Dashboard des Arbeitsplatzes legt Ideen direkt in den Eingang
+  // (localStorage "ideahub:inbox", gleiche Herkunft). Ist der IdeaHub dabei offen, die neuen Gedanken
+  // uebernehmen, statt sie beim naechsten eigenen Speichern zu ueberschreiben.
+  window.addEventListener("storage", function (e) {
+    if (e.key !== LOCAL_PREFIX + INBOX_KEY || !e.newValue || !state.loaded) return;
+    var fremd; try { fremd = cleanInbox(JSON.parse(e.newValue)); } catch (err) { return; }
+    var vorher = state.inbox.length;
+    state.inbox = mergeInbox(state.inbox, fremd);
+    if (state.inbox.length === vorher) return;
+    persistInbox();
+    updateInboxBadge();
+    if (inboxOpen()) renderInbox();
+  });
   window.addEventListener("storage", function (e) {
     if (e.key !== "wb-signal" || !e.newValue) return;
     try { wbEmpfangen(JSON.parse(e.newValue)); } catch (err) {}
