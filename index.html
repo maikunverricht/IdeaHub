@@ -1700,6 +1700,74 @@
     body[data-theme] .ihb-focuspill { order: 10; flex: 1 1 100%; max-width: none; margin: 0; justify-content: space-between; }
   }
 </style>
+<script>
+/* ═══ WBBeispiel-Start: Band „Beispieldaten“ – gleich in allen Werkzeugen ═══
+   Solange kein eigener Bestand geladen ist, zeigt das Werkzeug erfundene
+   Beispieldaten, damit man seine Absicht sofort sieht. Dieses Band macht das
+   unübersehbar: unten links (die Mitte gehört dem Dock), bernsteinfarben, mit „Eigene Daten laden“ und
+   „Ausblenden“. Beispieldaten landen nie im echten Speicher.
+   WBBeispiel.setzen(an, { laden:fn, leeren:fn, text:'…' }) – idempotent,
+   darf bei jedem Zeichnen aufgerufen werden. Im Schaufenster (ohne Lizenz)
+   sagt das Lizenzband dasselbe; dann bleibt dieses Band weg. */
+(function () {
+  'use strict';
+  if (window.WBBeispiel) return;
+  var el = null, o = {};
+  function stil() {
+    if (document.getElementById('wbb-stil')) return;
+    var st = document.createElement('style'); st.id = 'wbb-stil';
+    st.textContent =
+      '.wbb{position:fixed;left:14px;bottom:14px;z-index:2147482000;' +
+      'display:flex;align-items:center;gap:10px;white-space:nowrap;justify-content:center;max-width:calc(50vw - 160px);' +
+      'padding:7px 8px 7px 14px;border-radius:999px;font:600 12.5px/1.25 var(--display,system-ui,sans-serif);' +
+      'color:#1A1204;background:var(--amber,var(--accent,#F2B33D));' +
+      'box-shadow:0 10px 30px -10px rgba(0,0,0,.55),0 0 0 3px color-mix(in srgb,var(--amber,var(--accent,#F2B33D)) 28%,transparent)}' +
+      '.wbb .wbb-p{width:8px;height:8px;border-radius:50%;background:#1A1204;flex:none;animation:wbbP 1.8s ease-in-out infinite}' +
+      '.wbb b{letter-spacing:.08em;text-transform:uppercase;font-size:11.5px}' +
+      '.wbb .wbb-t{font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}' +
+      '.wbb b,.wbb button,.wbb .wbb-p{flex:none}' +
+      '.wbb button{font:inherit;font-size:12px;cursor:pointer;border-radius:999px;padding:5px 11px;min-height:26px;' +
+      'border:1px solid rgba(26,18,4,.35);background:rgba(255,255,255,.28);color:#1A1204}' +
+      '.wbb button:hover{background:rgba(255,255,255,.5)}' +
+      '.wbb button.wbb-h{background:#1A1204;color:var(--amber,var(--accent,#F2B33D));border-color:transparent}' +
+      '@keyframes wbbP{50%{opacity:.25}}' +
+      '@media (max-width:1100px){.wbb .wbb-t{display:none}}' +
+      '@media (max-width:760px){.wbb{max-width:calc(100vw - 28px);bottom:84px}}' +
+      '@media print{.wbb{display:none}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function schaufenster() {
+    try { return !!(window.WBTor && WBTor.beispiel && WBTor.beispiel()); } catch (e) { return false; }
+  }
+  function bauen() {
+    stil();
+    el = document.createElement('div');
+    el.className = 'wbb'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="wbb-p" aria-hidden="true"></span><b>Beispieldaten</b>' +
+      '<span class="wbb-t"></span>' +
+      '<button type="button" class="wbb-h" data-wbb="laden">Eigene Daten laden</button>' +
+      '<button type="button" data-wbb="leeren" title="Beispiel ausblenden und leer beginnen">Ausblenden</button>';
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-wbb]'); if (!b) return;
+      var f = o[b.getAttribute('data-wbb')]; if (typeof f === 'function') f();
+    });
+    document.body.appendChild(el);
+  }
+  function setzen(an, opt) {
+    o = opt || o || {};
+    if (an && schaufenster()) an = false;
+    if (!an) { if (el) { el.remove(); el = null; } return; }
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { setzen(an, o); }, { once: true }); return; }
+    if (!el) bauen();
+    var t = o.text || 'erfunden, zeigt, wofür das Werkzeug da ist · wird nicht gespeichert';
+    el.querySelector('.wbb-t').textContent = t; el.title = 'Beispieldaten: ' + t;
+    el.querySelector('[data-wbb="laden"]').hidden = typeof o.laden !== 'function';
+    el.querySelector('[data-wbb="leeren"]').hidden = typeof o.leeren !== 'function';
+  }
+  window.WBBeispiel = { setzen: setzen, an: function () { return !!el; } };
+})();
+/* ═══ WBBeispiel-Ende ═══ */
+</script>
 </head>
 <body>
 <div class="ihb-root">
@@ -4110,6 +4178,7 @@
   // ---------- state ----------
   var state = {
     cores: defaultCores(),
+    beispiel: true,          // bis eigene Ideen aus Speicher oder Ordner kommen
     loaded: false,
     query: "",
     activeTags: [],
@@ -4608,6 +4677,7 @@
   // also drive the hub's reading panel, which now shares its container with
   // the tree editor and would overwrite it mid-edit.
   function renderCurrentView() {
+    bspBand();
     if (state.view === "tree") { renderTagFilterBar(); renderTree(); return; }
     renderStructure();
   }
@@ -5152,7 +5222,33 @@
   }
 
   var persistTimer = null;
+  /* Beispiel: Ohne gespeicherte Ideen zeigt IdeaHub die eingebauten Beispielideen
+     (state.beispiel). Sie werden nie gespeichert und nie in den Ordner geschrieben.
+     Kommt eine eigene Idee dazu, fallen die Beispiele weg und nur das Eigene bleibt. */
+  var BSP_IDS = {};
+  defaultCores().forEach(function (c) { BSP_IDS[c.id] = true; });
+  function bspBand() {
+    if (window.WBBeispiel) WBBeispiel.setzen(!!state.beispiel, {
+      text: "erfundene Ideen · die erste eigene Idee ersetzt sie",
+      laden: function () { openSettings(); },
+      leeren: function () { bspVerlassen([]); }
+    });
+  }
+  function bspVerlassen(cores) {
+    state.beispiel = false;
+    state.cores = cores;
+    state.focusedId = null; state.selectedDetail = null;
+    bspBand();
+    setTimeout(function () { try { renderCurrentView(); } catch (e) {} }, 0);
+    schedulePersist(); scheduleFolderSync();
+  }
   function schedulePersist() {
+    if (state.beispiel) {
+      var eigene = state.cores.filter(function (c) { return !BSP_IDS[c.id]; });
+      if (!eigene.length) return;               // nur am Beispiel geaendert: nicht speichern
+      bspVerlassen(eigene);                      // eigene Idee da: Beispiele weg, Eigenes bleibt
+      return;
+    }
     stampCoreChanges();   // jede gespeicherte Aenderung bekommt ihr Datum
     if (!state.loaded || storageKind() === "none") return;
     clearTimeout(persistTimer);
@@ -5164,7 +5260,7 @@
   // Wer kurz nach dem Eintippen neu laedt oder den Tab schliesst (am Handy oft
   // ohne Vorwarnung), wuerde sonst die letzte halbe Sekunde verlieren.
   function flushPersist() {
-    if (!persistTimer) return;
+    if (!persistTimer || state.beispiel) return;
     clearTimeout(persistTimer);
     persistTimer = null;
     if (state.loaded && storageKind() !== "none") storeSet(STORAGE_KEY, JSON.stringify(state.cores));
@@ -5239,6 +5335,7 @@
         try {
           var parsed = JSON.parse(res.value);
           if (Array.isArray(parsed) && parsed.length) state.cores = parsed;
+          if (Array.isArray(parsed)) state.beispiel = false;
         } catch (e) {}
       }
       stampCoreChanges(true);   // geladener Stand ist die Vergleichsbasis, keine Aenderung
@@ -5346,6 +5443,7 @@
       }
       if (replaceCores && res.cores.length) {
         state.cores = res.cores;
+        state.beispiel = false; bspBand();
         stampCoreChanges(true);   // die Dateien bringen ihr eigenes updated mit
         folderSuppliedCores = true;
         renderCurrentView();
@@ -5413,7 +5511,7 @@
   }
   function syncToFolder() {
     var handle = state.dirHandle;
-    if (!handle) return Promise.resolve();
+    if (!handle || state.beispiel) return Promise.resolve();
     var currentIds = {};
     state.cores.forEach(function (c) { currentIds[c.id] = true; });
     var deletions = [];
@@ -10377,6 +10475,7 @@
       loadPersisted().then(function () {
         try {
           setView(state.view, true);   // die gespeicherte Ansicht auch anwenden
+          bspBand();
           renderStructure();
           renderTree();
           updateInboxBadge();
