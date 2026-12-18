@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8" />
+<script>/* Im Arbeitsplatz eingebettet (?im=arbeitsplatz, seit 18.12.2026, Maik): keine eigene Kopfzeile – Marke, Uhrzeit, Hell/Dunkel, Lizenz und Werkbank führt dort der Arbeitsplatz; hier bleiben nur die eigenen Knöpfe als schmale Leiste. */try{if(/[?&]im=arbeitsplatz(&|$)/.test(location.search)&&window.parent!==window){document.documentElement.classList.add("im-ap");/* Hell/Dunkel stellt dann der Arbeitsplatz um – hier folgen */addEventListener("storage",function(e){if((e.key==="wb-theme"||e.key==="wb-cockpit-theme")&&(e.newValue==="light"||e.newValue==="dark"))document.documentElement.setAttribute("data-theme",e.newValue);});}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>IdeaHub</title>
 <meta name="theme-color" content="#06090E" />
@@ -1699,6 +1700,9 @@
     body[data-theme] .ihb-nav-in { flex-wrap: wrap; height: auto; min-height: 52px; padding: 7px 8px 7px 14px; border-radius: 26px; row-gap: 6px; }
     body[data-theme] .ihb-focuspill { order: 10; flex: 1 1 100%; max-width: none; margin: 0; justify-content: space-between; }
   }
+
+/* ── Im Arbeitsplatz (html.im-ap, seit 18.12.2026): schmale Leiste nur mit den eigenen Knöpfen ── */
+html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
 </style>
 <script>
 /* ═══ WBBeispiel-Start: Band „Beispieldaten“ – gleich in allen Werkzeugen ═══
