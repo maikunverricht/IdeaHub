@@ -1762,12 +1762,51 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
      ruft über WBBeispiel.tun('laden'|'leeren') zurück. So verdeckt nichts den Inhalt. */
   var imAp = false, an0 = false, t0 = '';
   try { imAp = /[?&]im=arbeitsplatz(&|$)/.test(location.search) && window.parent !== window && !!window.parent.document; } catch (e) { imAp = false; }
+  /* Seit 21.12.2026 (Ketten-Review, Maik): eine Beispiel-Kette für alle Werkzeuge im Arbeitsplatz.
+     Steht der Arbeitsplatz im Beispiel (Gerät ohne echte Lesekopien der Kette), legt er die Beispiel-Lesekopien
+     (Issues mit L1, aktives Issue, Anforderungsbuch mit L1–L4, Schaltplan) in sessionStorage „wb-ap-beispiel“.
+     Im Reiter liest das Werkzeug sie, solange der echte Wert fehlt. Schreiben in fremde Lesekopien und Eingänge
+     bleibt im Arbeitsspeicher; die eigene Lesekopie schreibt das Werkzeug echt (erster echter Import beendet das
+     Beispiel). Nicht in KapazitätenPlaner/Zeiterfassung (Quelle der Issues), NoteOS, IdeaHub, Belegungsplan. */
+  var kette = null;
+  (function () {
+    var wz = (location.pathname.split('/')[1] || '').toLowerCase();
+    if (!imAp || /^(kapazitaetenplaner|noteos|ideahub|belegungsplan)$/.test(wz)) return;
+    var P = window.Storage && Storage.prototype; if (!P) return;
+    var oGet = P.getItem, oSet = P.setItem, oDel = P.removeItem, schatten = {}, cache = null;
+    var EIGEN = { anforderungsbuch:'wb-anforderungsbuch-data', schaltplan:'wb-schaltplan-data' }[wz] || '';
+    var EINGANG = { 'wb-anf-fn':1, 'wb-anf-neu':1, 'wb-sif-neu':1, 'wb-produktiv-zuordnung':1, 'wb-zeit-eingang':1, 'wb-wirkkette-ergebnis':1 };
+    function demo() {
+      try { var r = sessionStorage.getItem('wb-ap-beispiel'); if (!r) return null;
+        if (!cache || cache.r !== r) cache = { r:r, d:JSON.parse(r) }; return cache.d; } catch (e) { return null; }
+    }
+    function hat(d, k) { return !!d && Object.prototype.hasOwnProperty.call(d, k); }
+    function fremd(k) { var d = demo(); return !!d && k !== EIGEN && (hat(d, k) || EINGANG[k]); }
+    P.getItem = function (k) {
+      if (this === localStorage) {
+        if (Object.prototype.hasOwnProperty.call(schatten, k) && demo()) return schatten[k];
+        var echt = oGet.call(this, k), d = demo();
+        if (echt === null && hat(d, k)) return d[k];
+        return echt;
+      }
+      return oGet.call(this, k);
+    };
+    P.setItem = function (k, v) { if (this === localStorage && fremd(k)) { schatten[k] = String(v); return; } return oSet.call(this, k, v); };
+    P.removeItem = function (k) { if (this === localStorage && fremd(k)) { schatten[k] = null; return; } return oDel.call(this, k); };
+    kette = function () { return !!demo(); };
+  })();
   function melden() {
     try { window.parent.postMessage({ typ:'wb-beispiel', an:an0, text:t0, laden:typeof o.laden === 'function', leeren:typeof o.leeren === 'function' }, location.origin); } catch (e) {}
   }
   function setzen(an, opt) {
     o = opt || o || {};
     if (an && schaufenster()) an = false;
+    /* Beispiel-Kette aus dem Arbeitsplatz: immer als Beispiel kennzeichnen; „Ausblenden“ beendet sie für die Sitzung */
+    if (imAp && kette && kette() && !schaufenster()) {
+      var eig = o; an = true;
+      o = { text:'Beispiel-Issue aus dem Arbeitsplatz · ' + (eig.text || 'wird nicht gespeichert'), laden:eig.laden,
+        leeren:function () { try { sessionStorage.setItem('wb-beispiel-aus', '1'); sessionStorage.removeItem('wb-ap-beispiel'); } catch (e) {} location.reload(); } };
+    }
     if (imAp) {
       var t = an ? (o.text || '') : '';
       if (an !== an0 || t !== t0) { an0 = !!an; t0 = t; melden(); }
