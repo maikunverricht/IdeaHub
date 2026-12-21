@@ -1701,6 +1701,11 @@
     body[data-theme] .ihb-focuspill { order: 10; flex: 1 1 100%; max-width: none; margin: 0; justify-content: space-between; }
   }
 
+/* ── Im Arbeitsplatz ohne eigenen Hintergrund (seit 21.12.2026, Maik: „hat immer noch einen Rahmen“): Verlauf, Lichtfelder und Raster
+   malt dort der Arbeitsplatz. Malt das Werkzeug sie selbst, zeichnet sich der Fensterrand als Rahmen ab. ── */
+html.im-ap,html.im-ap body,html.im-ap body[data-theme]{background:transparent!important}html.im-ap .ihb-root::before,html.im-ap .ihb-root::after{display:none!important}
+/* Durchsichtig geht nur, wenn das Farbschema dem Arbeitsplatz gleicht – sonst malt der Browser das Fenster weiß aus */
+html.im-ap[data-theme="dark"]{color-scheme:dark}html.im-ap[data-theme="light"]{color-scheme:light}
 /* ── Im Arbeitsplatz (html.im-ap, seit 18.12.2026): schmale Leiste nur mit den eigenen Knöpfen ── */
 html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
 </style>
