@@ -828,13 +828,13 @@
   html[data-theme="light"] { background: #EEF1F6; }
   body[data-theme] {
     --void: #06090E;
-    --text: #EDF0F3; --text-2: #9BA6B2; --text-3: #6B7683;
+    --text: #EDF0F3; --text-2: #9BA6B2; --text-3: #8E99A6;
     --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17);
     --line-hi: rgba(242,179,61,.38);
     --glass: rgba(16,22,31,.55); --film: rgba(255,255,255,.045);
     --surface: rgba(12,17,24,.86); --surface-solid: #0C1118;
-    --shadow: 0 18px 46px -22px rgba(0,0,0,.75);
-    --shadow-lg: 0 30px 80px -30px rgba(0,0,0,.85);
+    --shadow: 0 1px 2px rgba(0,0,0,.45),0 14px 30px -16px rgba(0,0,0,.7);--pd-flaeche:#121A25;--pd-kante:rgba(255,255,255,.14);
+    --shadow-lg: 0 2px 5px rgba(0,0,0,.45),0 22px 44px -16px rgba(0,0,0,.8);
     --amber: #F2B33D; --amber-soft: rgba(242,179,61,.14);
     --free: #63D9C4; --free-soft: rgba(99,217,196,.16);
     --over: #EE8E6A; --red-ink: #E8646E; --ink: #12171F;
@@ -851,19 +851,19 @@
   }
   body[data-theme="minimal"] {
     --void: #EEF1F6;
-    --text: #111923; --text-2: #4A5563; --text-3: #7A8493;
+    --text: #111923; --text-2: #4A5563; --text-3: #5B6573;
     --line: rgba(17,28,44,.10); --line-strong: rgba(17,28,44,.20);
     --line-hi: rgba(224,162,31,.55);
     --glass: rgba(255,255,255,.62); --film: rgba(17,28,44,.04);
     --surface: rgba(250,251,253,.92); --surface-solid: #FAFBFD;
-    --shadow: 0 20px 44px -24px rgba(20,36,60,.38);
-    --shadow-lg: 0 30px 70px -34px rgba(30,40,60,.42);
+    --shadow: 0 1px 2px rgba(38,56,112,.14),0 12px 26px -14px rgba(38,56,112,.30);--pd-flaeche:#FCFDFF;--pd-kante:#fff;
+    --shadow-lg: 0 2px 5px rgba(38,56,112,.16),0 22px 40px -16px rgba(38,56,112,.40);
     --amber: #E0A21F; --amber-soft: rgba(224,162,31,.16);
     --free: #2FA894; --free-soft: rgba(47,168,148,.16);
     --over: #D2704A; --red-ink: #C6404E;
     --em-1: #B8791A; --em-2: #8E7A26; --em-3: #14796A;
     --glow-a: rgba(224,162,31,.13); --glow-t: rgba(47,168,148,.10);
-    --bg-grad: linear-gradient(175deg,#F5F7FA 0%,#EAEEF4 38%,#E6EBF2 68%,#F2F4F8 100%);
+    --bg-grad: linear-gradient(165deg,#F4F7FD 0%,#E6EDFA 45%,#DCE6F7 75%,#EEF2FA 100%);
     --bub-edge: .5; --ctl: #FFFFFF;
   }
   body[data-theme] :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
@@ -1670,10 +1670,7 @@
 
   /* ---- Baum: Kacheln wie im Kontor ---- */
   body[data-theme] .ihb-tree-pane, body[data-theme] .ihb-tree-detail {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow-lg);
-  }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    body[data-theme] .ihb-tree-pane, body[data-theme] .ihb-tree-detail { background: var(--glass); }
+    background: var(--pd-flaeche); border: 1px solid var(--line); border-radius: 15px; box-shadow: inset 0 1px 0 var(--pd-kante),var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   body[data-theme] .ihb-tree-count { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
   body[data-theme] .ihb-tree-row { color: var(--text); border-radius: 10px; font-family: var(--display); }
@@ -1831,6 +1828,136 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
     tun: function (k) { var f = o[k]; if (typeof f === 'function') f(); } };
 })();
 /* ═══ WBBeispiel-Ende ═══ */
+</script>
+<script>
+/* ═══ WBHalten-Start ═══ Halten zum Bestätigen – gleich in allen Werkzeugen (seit 22.12.2026, Maik)
+   WBHalten(knopf, tun): 1 s halten (Zeiger, Enter, Leertaste) löst aus, Loslassen bricht ab und sagt es.
+   Ein Klick ohne Zeiger (Screenreader) fragt mit einem zweiten Auslösen nach. Mehrfach aufrufen schadet nicht.
+   WBHalten.in(bereich, auswahl, tun): dasselbe für Knöpfe, die immer wieder neu gezeichnet werden.
+   WBHalten.fragen({ titel, text, knoepfe:[{ text, wert, halten }] }): Dialog für große Folgen, liefert den Wert oder null. */
+function WBHalten(b, tun){
+  if (!b) return;
+  if (b._wbh) { b._wbh.tun = tun; return; }
+  const z = b._wbh = { tun };
+  let t = 0, zuletzt = 0, frage = 0;
+  WBHalten.stil();
+  const los = () => { frage = 0; WBHalten.hinweis(null); z.tun(b); };
+  const an = () => { if (t || b.disabled) return; b.classList.add('haelt'); t = setTimeout(() => { t = 0; zuletzt = Date.now(); b.classList.remove('haelt'); los(); }, 1000); };
+  const aus = () => { if (!t) return; clearTimeout(t); t = 0; zuletzt = Date.now(); b.classList.remove('haelt'); WBHalten.hinweis(b, '1 s gedrückt halten'); };
+  b.classList.add('halten');
+  b.addEventListener('pointerdown', e => { if (e.button === 0) { b.classList.add('halten'); an(); } });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(x => b.addEventListener(x, aus));
+  b.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) an(); });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aus(); } });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (e.detail !== 0 || Date.now() - zuletzt < 400) return;
+    if (Date.now() - frage < 6000) los(); else { frage = Date.now(); WBHalten.hinweis(b, 'Zum Bestätigen noch einmal'); } });
+}
+WBHalten.stil = () => { if (document.getElementById('wbh-stil')) return; const s = document.createElement('style'); s.id = 'wbh-stil';
+  s.textContent = ':where(.halten){position:relative}.halten{isolation:isolate;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}'
+    + '.halten::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,#E5484D 55%,transparent);clip-path:inset(0 100% 0 0);transition:clip-path .25s ease}'
+    + '.halten.haelt::before{clip-path:inset(0);transition:clip-path 1s linear}'
+    + '.wbh-tipp,.wbh-dlg{--f:#17212E;--t:#EDF0F3;--t2:#A3AEBA;--l:rgba(255,255,255,.18);font-family:"Archivo","Helvetica Neue",Arial,sans-serif;color:var(--t);background:var(--f);border:1px solid var(--l)}'
+    + 'html[data-theme="light"] :is(.wbh-tipp,.wbh-dlg){--f:#FCFDFF;--t:#111923;--t2:#4A5563;--l:rgba(17,25,35,.16)}'
+    + '.wbh-tipp{position:fixed;inset:auto;margin:0;padding:6px 11px;border-radius:10px;font-size:13px;line-height:1.3;font-weight:600;pointer-events:none;box-shadow:0 2px 5px rgba(0,0,0,.2),0 14px 28px -12px rgba(0,0,0,.45)}'
+    + '.wbh-dlg{width:min(440px,calc(100vw - 32px));max-width:none;padding:20px;margin:auto;border-radius:18px;box-shadow:0 2px 5px rgba(0,0,0,.25),0 22px 44px -16px rgba(0,0,0,.6)}'
+    + '.wbh-dlg::backdrop{background:rgba(5,8,13,.55)}.wbh-dlg h2{margin:0 0 8px;font-size:18px;line-height:1.25;letter-spacing:-.01em;color:var(--t)}.wbh-dlg p{margin:0;font-size:14px;line-height:1.5;color:var(--t2);white-space:pre-line}'
+    + '.wbh-dlg div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}.wbh-dlg button{min-height:40px;padding:0 16px;border-radius:100px;border:1px solid var(--l);background:transparent;color:var(--t);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}'
+    + '.wbh-dlg button.rot{border-color:color-mix(in srgb,#E5484D 65%,transparent)}.wbh-dlg button:focus-visible{outline:2px solid #E0A21F;outline-offset:2px}';
+  document.head.appendChild(s); };
+WBHalten.hinweis = (b, text) => { let h = document.getElementById('wbh-tipp'); clearTimeout(WBHalten.hT);
+  if (!b) { if (h) h.remove(); return; }
+  if (h) h.remove();
+  h = document.createElement('div'); h.id = 'wbh-tipp'; h.className = 'wbh-tipp'; h.setAttribute('role', 'status');
+  (b.closest('dialog[open]') || document.body).appendChild(h); h.textContent = text;
+  if (h.showPopover) { h.popover = 'manual'; h.showPopover(); } else h.style.zIndex = 2147483600;
+  const r = b.getBoundingClientRect(), w = h.offsetWidth, o = r.top - h.offsetHeight - 6;
+  h.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; h.style.top = (o < 8 ? r.bottom + 6 : o) + 'px';
+  WBHalten.hT = setTimeout(() => h.remove(), 2500); };
+WBHalten.in = (bereich, auswahl, tun) => { if (!bereich) return;
+  const binden = e => { const b = e.target.closest && e.target.closest(auswahl); if (b && bereich.contains(b)) WBHalten(b, tun); };
+  ['pointerover', 'pointerdown', 'focusin', 'click'].forEach(x => bereich.addEventListener(x, binden, true)); };
+WBHalten.fragen = o => new Promise(fertig => { WBHalten.stil();
+  const d = document.createElement('dialog'), zu = w => { if (d.isConnected) { d.close(); d.remove(); } fertig(w); };
+  const h = document.createElement('h2'), p = document.createElement('p'), k = document.createElement('div');
+  d.className = 'wbh-dlg'; h.id = 'wbh-titel'; h.textContent = o.titel; p.textContent = o.text || ''; d.setAttribute('aria-labelledby', 'wbh-titel');
+  const nein = document.createElement('button'); nein.type = 'button'; nein.textContent = 'Abbrechen'; nein.onclick = () => zu(null); k.append(nein);
+  o.knoepfe.forEach(x => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x.text; if (x.halten) { b.className = 'rot'; b.title = '1 s gedrückt halten'; WBHalten(b, () => zu(x.wert)); } else b.onclick = () => zu(x.wert); k.append(b); });
+  d.append(h, p, k); d.addEventListener('cancel', e => { e.preventDefault(); zu(null); }); d.addEventListener('keydown', e => e.stopPropagation());
+  document.body.appendChild(d); d.showModal(); nein.focus(); });
+/* ═══ WBHalten-Ende ═══ */
+/* ═══ WBAufbau-Start ═══ Ruhiger Aufbau und Bewegung – gleich in allen Werkzeugen (seit 23.12.2026, Maik; Regeln: Skill „usability“)
+   WBAufbau({ id, flaeche, stufen, balken, gleiten, menues, spaeter }) – im <head> aufrufen.
+   stufen: Auswahlen in der Reihenfolge des Erfassens, sie erscheinen nacheinander, einmal je Sitzung (sessionStorage wb-aufbau-<id>).
+   flaeche: bleibt leer, bis die Daten gezeichnet sind (höchstens 2,5 s). balken: wachsen von 0. spaeter: Ansicht kommt erst nach einer Eingabe.
+   gleiten: Umschalter, deren Markierung wandert. menues: Menüs, die aus ihrem Knopf wachsen.
+   Tippen oder eine Taste zeigt sofort alles; bei „Bewegung reduzieren“ geschieht nichts davon. */
+function WBAufbau(o){
+  const ruhe = matchMedia('(prefers-reduced-motion:reduce)'), html = document.documentElement, LS = 'wb-aufbau-' + o.id;
+  const EASE = 'cubic-bezier(.22,.61,.36,1)', $$ = s => s ? [...document.querySelectorAll(s)] : [];
+  const da = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const imBild = e => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0; };
+  if (!Element.prototype.animate) return;
+
+  /* ── Aufbau ── */
+  let gesehen = true; try { gesehen = !!sessionStorage.getItem(LS); } catch (e) {}
+  if (!gesehen && !ruhe.matches) {
+    const stil = document.createElement('style'); stil.textContent = o.flaeche ? o.flaeche + '{opacity:0!important}' : ''; document.head.appendChild(stil);
+    let anis = [], io = null, sichtbar = !window.IntersectionObserver;
+    const zeigen = () => stil.remove();
+    const rein = (e, ms) => anis.push(e.animate([{ opacity:0, translate:'0 12px' }, { opacity:1, translate:'0 0' }], { duration:600, delay:ms, easing:EASE, fill:'backwards' }));
+    const wachsen = (e, ms) => { e.style.transformOrigin = 'left center'; anis.push(e.animate([{ scale:'0 1' }, { scale:'1 1' }], { duration:900, delay:ms, easing:EASE, fill:'backwards' })); };
+    const ende = () => { anis.forEach(a => { try { a.finish(); } catch (e) {} }); anis = []; if (io) io.disconnect(); io = null;
+      removeEventListener('pointerdown', ende, true); removeEventListener('keydown', ende, true); };
+    const los = () => {
+      try { sessionStorage.setItem(LS, '1'); } catch (e) {}
+      const alle = [...new Set(o.stufen.flatMap(s => $$(s).filter(da)))], jetzt = alle.filter(imBild), unten = alle.filter(e => !imBild(e));
+      const takt = Math.min(220, 2200 / Math.max(1, jetzt.length)), wann = new Map(jetzt.map((e, i) => [e, i * takt]));
+      jetzt.forEach((e, i) => rein(e, i * takt));
+      $$(o.balken).filter(b => da(b) && imBild(b)).forEach((b, i) => { const k = jetzt.find(e => e.contains(b)); wachsen(b, (k ? wann.get(k) : 0) + 200 + Math.min(i, 12) * 40); });
+      if (window.IntersectionObserver && unten.length) { io = new IntersectionObserver(es => es.filter(x => x.isIntersecting).forEach((x, i) => { io && io.unobserve(x.target); rein(x.target, i * 120); })); unten.forEach(e => io.observe(e)); }
+      zeigen(); addEventListener('pointerdown', ende, true); addEventListener('keydown', ende, true);
+    };
+    if (!sichtbar) { const s = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { sichtbar = true; s.disconnect(); } }); s.observe(html); }
+    let t0 = 0;
+    const warten = () => { const bereit = document.readyState === 'complete' && o.stufen.some(s => $$(s).some(da));
+      if (document.readyState === 'complete' && !t0) t0 = Date.now();
+      if (bereit && sichtbar) { setTimeout(los, 120); return; }
+      if (t0 && sichtbar && Date.now() - t0 > 2500) { zeigen(); if (!o.spaeter || Date.now() - t0 > 600000) return; }
+      setTimeout(warten, t0 && Date.now() - t0 > 2500 ? 300 : 60); };
+    if (o.spaeter) zeigen();
+    warten(); setTimeout(zeigen, 8000);
+  }
+
+  /* ── Markierung gleitet: ein Streifen wandert vom alten zum neuen Knopf und verschwindet wieder ── */
+  const AN = ':is(.an,.on,.active,.akt,[aria-pressed="true"],[aria-selected="true"])';
+  const gewaehlt = k => k && [...k.querySelectorAll('button' + AN + ',[role="tab"]' + AN)].find(da);
+  /* ── Menü wächst aus dem Knopf ── */
+  document.addEventListener('click', e => { if (ruhe.matches || !e.target.closest) return;
+    const k = o.gleiten && e.target.closest(o.gleiten), alt = gewaehlt(k), i = k ? $$(o.gleiten).indexOf(k) : -1;
+    const r0 = alt && alt.getBoundingClientRect(), farbe = alt && getComputedStyle(alt).backgroundColor, knopf = e.target.closest('button,summary,[role="button"]');
+    const offen = new Set($$(o.menues).filter(da));
+    setTimeout(() => requestAnimationFrame(() => {
+      if (r0) { const k2 = k.isConnected ? k : $$(o.gleiten)[i], neu = gewaehlt(k2);
+        if (neu) { const r1 = neu.getBoundingClientRect(), rk = k2.getBoundingClientRect(), cs = getComputedStyle(neu), ziel = cs.backgroundColor;
+          if (Math.abs(r1.left - r0.left) > 2 && Math.abs(r1.top - r0.top) < 2 && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(ziel)) {
+            const p = document.createElement('i'), ks = getComputedStyle(k2); p.setAttribute('aria-hidden', 'true');
+            if (ks.position === 'static') { k2.style.position = 'relative'; }
+            k2.style.isolation = 'isolate';
+            p.style.cssText = `position:absolute;z-index:-1;pointer-events:none;margin:0;padding:0;border:0;border-radius:${cs.borderRadius};top:${r1.top - rk.top - k2.clientTop + k2.scrollTop}px;height:${r1.height}px;left:0;width:${r1.width}px;background:${ziel}`;
+            k2.appendChild(p);
+            const x = r => r.left - rk.left - k2.clientLeft + k2.scrollLeft, zeit = { duration:380, easing:EASE };
+            neu.animate([{ backgroundColor:'transparent' }, { backgroundColor:'transparent' }], { duration:380 });
+            p.animate([{ translate:x(r0) + 'px 0', width:r0.width + 'px', backgroundColor:farbe }, { translate:x(r1) + 'px 0', width:r1.width + 'px', backgroundColor:ziel }], zeit).finished.catch(() => {}).then(() => p.remove());
+          } } }
+      if (knopf) $$(o.menues).filter(m => da(m) && !offen.has(m)).forEach(m => { const a = knopf.getBoundingClientRect(), b = m.getBoundingClientRect();
+        m.style.transformOrigin = `${a.left + a.width / 2 - b.left}px ${a.top > b.top ? '100%' : '0'}`;
+        m.animate([{ opacity:0, scale:.85 }, { opacity:1, scale:1 }], { duration:280, easing:EASE }); });
+    }), 0);
+  }, true);
+}
+/* ═══ WBAufbau-Ende ═══ */
+WBAufbau({ id:'idea', flaeche:'#map,#treeView', stufen:['#hubAnchor', '#tagFilterBar > *', '#bubblesLayer > *', '#treePane', '#treeDetail'], gleiten:'.ihb-viewswitch' });
 </script>
 </head>
 <body>
@@ -5810,11 +5937,13 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
   importJsonInput.addEventListener("change", function (e) {
     var file = (e.target.files || [])[0];
     if (!file) return;
-    var proceed = window.confirm("Backup laden? Die aktuell angezeigten Ideen werden dabei ersetzt.");
-    if (!proceed) { importJsonInput.value = ""; return; }
-    file.text().then(function (text) {
-      applyJsonBackup(text);
-      importJsonInput.value = "";
+    WBHalten.fragen({ titel: "Backup laden?", text: "Die angezeigten Ideen (" + state.cores.length + " Kernideen) werden durch „" + file.name + "“ ersetzt.",
+      knoepfe: [{ text: "Ersetzen (halten)", wert: true, halten: true }] }).then(function (ja) {
+      if (!ja) { importJsonInput.value = ""; return; }
+      file.text().then(function (text) {
+        applyJsonBackup(text);
+        importJsonInput.value = "";
+      });
     });
   });
 
@@ -7651,6 +7780,12 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
   }
 
   if (treePane) {
+    WBHalten.in(treePane, '[data-role="tree-delete"]', function (act) {   // Löschen: 1 s halten statt Rückfrage
+      var aCore = act.getAttribute("data-core-id"), aDet = act.getAttribute("data-detail-id");
+      if (aDet) deleteDetail(aCore, aDet); else deleteCore(aCore);
+      if (!aDet && state.focusedId === aCore) { state.focusedId = null; state.selectedDetail = null; }
+      renderTree();
+    });
     treePane.addEventListener("click", function (e) {
       if (e.target.tagName === "INPUT") return;   // Klick ins Zeilenfeld
       var tw = e.target.closest('[data-role="tree-toggle"]');
@@ -7673,14 +7808,6 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
           else { state.focusedId = aCore; state.selectedDetail = null; openTagEditor(aCore); }
         } else if (role === "tree-add") {
           treeNewDetail(aCore);   // neue Zeile direkt im Baum (Gliederungsmodus)
-        } else if (role === "tree-delete") {
-          var label = aDet
-            ? ((coreById(aCore) || { details: [] }).details.filter(function (x) { return x.id === aDet; })[0] || {}).text
-            : (coreById(aCore) || {}).text;
-          if (!window.confirm("„" + (label || "Ohne Titel") + "“ wirklich löschen?")) return;
-          if (aDet) deleteDetail(aCore, aDet); else deleteCore(aCore);
-          if (!aDet && state.focusedId === aCore) { state.focusedId = null; state.selectedDetail = null; }
-          renderTree();
         } else if (role === "tree-newcore") {
           treeNewCore();
         }
@@ -8200,7 +8327,7 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
         (it.notes ? ' <span class="ihb-inbox-more" title="' + escapeHtml(shortText(it.notes.split("\n")[0], 80)) + '">' + (/^Mail von /.test(it.notes) ? "✉" : "≡") + "</span>" : "") +
         (pick === 0 && inboxPicks.length > 1 ? ' <span class="ihb-inbox-badge">Titel</span>' : "") + "</span>" +
         '<button type="button" class="ihb-chip" data-role="inbox-sort" data-id="' + it.id + '">Einsortieren</button>' +
-        '<button type="button" class="ihb-inbox-drop" data-role="inbox-drop" data-id="' + it.id + '" aria-label="Verwerfen" title="Verwerfen">' + icon("x", 12) + "</button>" +
+        '<button type="button" class="ihb-inbox-drop" data-role="inbox-drop" data-id="' + it.id + '" aria-label="Verwerfen" title="Verwerfen: 1 s gedrückt halten">' + icon("x", 12) + "</button>" +
         "</div>";
     });
     if (inboxPicks.length) html += pickBarHtml();
@@ -8434,6 +8561,7 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
     if (e.target === inboxSheet) closeInbox();   // neben das Fenster
   });
   if (inboxCardEl) {
+    WBHalten.in(inboxCardEl, '[data-role="inbox-drop"]', function (b) { removeFromInbox(b.getAttribute("data-id")); renderInbox(); });
     inboxCardEl.addEventListener("click", function (e) {
       var t = e.target.closest("[data-role]");
       if (!t) return;
@@ -8441,10 +8569,6 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
       if (role === "inbox-close") closeInbox();
       else if (role === "inbox-sort") startSort([id]);
       else if (role === "inbox-sort-all") startSort(state.inbox.slice().sort(oldestFirst).map(function (x) { return x.id; }));
-      else if (role === "inbox-drop") {
-        var it = inboxItem(id);
-        if (it && window.confirm("„" + it.text + "“ verwerfen?")) { removeFromInbox(id); renderInbox(); }
-      }
     });
     inboxCardEl.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeInbox(); }
@@ -9128,10 +9252,11 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
     renderSettingsModal();
     return true;
   }
+  WBHalten.in(document.getElementById("settingsBody"), '[data-role="compost-delete"]', function (b) { deleteCompost(b.getAttribute("data-id")); });
   function deleteCompost(id) {
     var c = null;
     state.compost.forEach(function (x) { if (x.id === id) c = x; });
-    if (!c || !window.confirm("„" + (c.text || "Unbenannt") + "“ endgültig löschen? Das lässt sich nicht rückgängig machen.")) return;
+    if (!c) return;
     state.compost = state.compost.filter(function (x) { return x.id !== id; });
     persistCompost();
     renderSettingsModal();
@@ -9194,7 +9319,7 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
         '<span class="ihb-compost-name">' + escapeHtml(c.text || "Unbenannt") + "</span>" +
         '<span class="ihb-compost-meta">' + escapeHtml(compostFacts(c)) + " · kompostiert " + fmtDate(c.composted) + "</span>" +
         '<button type="button" class="ihb-chip" data-role="compost-restore" data-id="' + c.id + '"' + (full ? " disabled" : "") + ">Zurückholen</button>" +
-        '<button type="button" class="ihb-inbox-drop" data-role="compost-delete" data-id="' + c.id + '" aria-label="Endgültig löschen" title="Endgültig löschen">' + icon("x", 12) + "</button></div>";
+        '<button type="button" class="ihb-inbox-drop" data-role="compost-delete" data-id="' + c.id + '" aria-label="Endgültig löschen" title="Endgültig löschen: 1 s gedrückt halten">' + icon("x", 12) + "</button></div>";
     });
     html += "</div>";
     if (full) html += '<p class="ihb-note" style="margin-top:6px;">Die Karte ist mit ' + MAX_CORES + " Kernideen voll – erst Platz schaffen, dann zurückholen.</p>";
@@ -9277,7 +9402,6 @@ html.im-ap .ihb-brand,html.im-ap .ihb-nav #themeBtn{display:none!important}
     else if (role === "open-compost") openCompost();
     else if (role === "compostdays") setCompostDays(Number(t.getAttribute("data-days")));
     else if (role === "compost-restore") restoreCompost(id);
-    else if (role === "compost-delete") deleteCompost(id);
     else if (role === "compost-close") endCompost();
     else if (role === "compost-keep") compostAction("keep");
     else if (role === "compost-inbox") compostAction("inbox");
